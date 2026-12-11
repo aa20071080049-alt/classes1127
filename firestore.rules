@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function boundedString(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    function validUser(data) {
+      return data.keys().hasAll(['displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['displayName', 'email', 'createdAt', 'updatedAt'])
+        && boundedString(data.displayName, 120)
+        && boundedString(data.email, 254)
+        && data.email.matches('^[^@ ]+@[^@ ]+\\.[^@ ]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function validListingIds(values) {
+      return values is list
+        && values.size() > 0
+        && values.size() <= 10
+        && values.toSet().size() == values.size()
+        && values[0] is string
+        && values[0].size() > 0
+        && values[0].size() <= 80
+        && (values.size() == 1 || (values[1] is string && values[1].size() > 0 && values[1].size() <= 80))
+        && (values.size() <= 2 || (values[2] is string && values[2].size() > 0 && values[2].size() <= 80))
+        && (values.size() <= 3 || (values[3] is string && values[3].size() > 0 && values[3].size() <= 80))
+        && (values.size() <= 4 || (values[4] is string && values[4].size() > 0 && values[4].size() <= 80))
+        && (values.size() <= 5 || (values[5] is string && values[5].size() > 0 && values[5].size() <= 80))
+        && (values.size() <= 6 || (values[6] is string && values[6].size() > 0 && values[6].size() <= 80))
+        && (values.size() <= 7 || (values[7] is string && values[7].size() > 0 && values[7].size() <= 80))
+        && (values.size() <= 8 || (values[8] is string && values[8].size() > 0 && values[8].size() <= 80))
+        && (values.size() <= 9 || (values[9] is string && values[9].size() > 0 && values[9].size() <= 80));
+    }
+
+    function validWatch(data) {
+      return data.keys().hasAll(['productId', 'listingIds', 'targetTotal', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'listingIds', 'targetTotal', 'active', 'createdAt', 'updatedAt', 'lastAlertSnapshotId'])
+        && boundedString(data.productId, 80)
+        && validListingIds(data.listingIds)
+        && data.targetTotal is int
+        && data.targetTotal > 0
+        && data.targetTotal <= 100000000
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('lastAlertSnapshotId' in data.keys()) || boundedString(data.lastAlertSnapshotId, 160));
+    }
+
+    function validNotification(data) {
+      return data.keys().hasAll(['watchId', 'productId', 'listingId', 'snapshotId', 'targetTotal', 'triggeredTotal', 'itemPrice', 'shippingFee', 'couponAmount', 'sourceType', 'createdAt', 'readAt'])
+        && data.keys().hasOnly(['watchId', 'productId', 'listingId', 'snapshotId', 'targetTotal', 'triggeredTotal', 'itemPrice', 'shippingFee', 'couponAmount', 'sourceType', 'createdAt', 'readAt'])
+        && boundedString(data.watchId, 160)
+        && boundedString(data.productId, 80)
+        && boundedString(data.listingId, 80)
+        && boundedString(data.snapshotId, 160)
+        && data.targetTotal is int
+        && data.targetTotal > 0
+        && data.triggeredTotal is int
+        && data.triggeredTotal >= 0
+        && data.itemPrice is int
+        && data.itemPrice >= 0
+        && (data.shippingFee == null || (data.shippingFee is int && data.shippingFee >= 0))
+        && data.couponAmount is int
+        && data.couponAmount >= 0
+        && data.sourceType in ['official', 'demo']
+        && data.createdAt is timestamp
+        && (data.readAt == null || data.readAt is timestamp);
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /listings/{listingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /priceSnapshots/{snapshotId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if owns(userId);
+      allow create: if owns(userId) && validUser(request.resource.data);
+      allow update: if owns(userId) && validUser(request.resource.data);
+      allow delete: if false;
+
+      match /watchlist/{watchId} {
+        allow read: if owns(userId);
+        allow create: if owns(userId)
+          && validWatch(request.resource.data)
+          && request.resource.data.productId == watchId;
+        allow update: if owns(userId)
+          && validWatch(request.resource.data)
+          && request.resource.data.productId == resource.data.productId
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if owns(userId);
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if owns(userId);
+        allow create: if owns(userId) && validNotification(request.resource.data);
+        allow update: if owns(userId)
+          && validNotification(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
+        allow delete: if owns(userId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

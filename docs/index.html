@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f6">
+  <meta name="description" content="比較電視商品價格、運費、優惠與規格，設定目標含運價。">
+  <title>好價 GoodBuy｜電視比價與選購</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="好價首頁">
+        <span class="brand-mark">價</span>
+        <span class="brand-copy"><strong>好價</strong><small>GOODBUY</small></span>
+      </a>
+      <form class="search-form" id="searchForm" role="search">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <label class="sr-only" for="searchInput">搜尋電視商品、品牌或型號</label>
+        <input id="searchInput" type="search" placeholder="搜尋商品、品牌或型號" autocomplete="off">
+        <button class="search-submit" type="submit">搜尋</button>
+      </form>
+      <div class="top-actions">
+        <button class="button button-quiet paste-button" id="pasteUrlButton" type="button"><span aria-hidden="true">↗</span><span>貼上商品網址</span></button>
+        <button class="icon-button notification-button" id="notificationsButton" type="button" aria-label="開啟通知">
+          <span aria-hidden="true">♧</span><span class="notification-count" id="notificationCount" hidden>0</span>
+        </button>
+        <button class="account-button" id="accountButton" type="button"><span class="avatar">訪</span><span id="accountLabel">訪客</span><span aria-hidden="true">⌄</span></button>
+      </div>
+    </header>
+
+    <div class="app-layout">
+      <aside class="sidebar" aria-label="主要導覽">
+        <div class="sidebar-heading">工作空間</div>
+        <nav class="primary-nav">
+          <button class="nav-link active" data-view="discover" type="button"><span class="nav-icon">⌕</span>探索商品</button>
+          <button class="nav-link" data-view="watchlist" type="button"><span class="nav-icon">◇</span>價格追蹤<span class="nav-counter" id="watchCount">0</span></button>
+          <button class="nav-link" data-view="notifications" type="button"><span class="nav-icon">♧</span>站內通知<span class="nav-counter" id="navNotificationCount">0</span></button>
+        </nav>
+        <div class="sidebar-heading category-heading">商品類別</div>
+        <button class="category-link active" type="button" data-category="tv"><span class="category-icon">▣</span>電視</button>
+        <div class="sidebar-note"><span class="note-symbol">i</span><span>價格資訊以來源頁面為準。示範資料不代表即時報價。</span></div>
+      </aside>
+
+      <main class="main-content">
+        <div class="demo-banner"><span class="status-dot"></span><span id="connectionLabel">Firebase 連線中</span><span id="dataSourceLabel">商品與價格資料仍為示範資料</span><span class="demo-banner-spacer"></span><span id="lastCheckedLabel">資料檢查尚未執行</span><button id="refreshButton" class="button button-small button-outline" type="button">檢查目前價格</button></div>
+
+        <section id="discoverView" class="view">
+          <div class="breadcrumb"><span>探索商品</span><span aria-hidden="true">›</span><span>家電</span><span aria-hidden="true">›</span><strong>電視</strong></div>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">把價格看清楚，選得更安心</p>
+              <h1>電視比價與選購</h1>
+              <p class="heading-description">比較 momo 與 PChome 的同款報價，先看清含運價格、規格與資料來源。</p>
+            </div>
+            <button class="button button-primary" id="openFiltersButton" type="button"><span aria-hidden="true">☷</span>調整條件</button>
+          </div>
+          <div class="criteria-bar" id="criteriaBar" aria-label="目前選擇條件"></div>
+          <div class="results-toolbar">
+            <div class="result-summary"><strong id="resultCount">0</strong><span>款符合條件</span><span class="summary-separator">·</span><span>比較平台</span><strong>2</strong></div>
+            <label class="sort-control"><span>排序</span>
+              <select id="sortSelect" aria-label="搜尋結果排序">
+                <option value="price">含運總價最低</option>
+                <option value="rating">買家評價較高</option>
+              </select>
+            </label>
+          </div>
+          <div id="resultsGrid" class="results-grid" aria-live="polite"></div>
+          <p class="data-footnote"><span aria-hidden="true">ⓘ</span> 商品與價格均為模擬資料；優惠和運費以實際平台頁面及個人資格為準。系統不驗證商品真偽。</p>
+        </section>
+
+        <section id="watchlistView" class="view" hidden>
+          <div class="breadcrumb"><span>工作空間</span><span aria-hidden="true">›</span><strong>價格追蹤</strong></div>
+          <div class="page-heading compact-heading">
+            <div><p class="eyebrow">你的目標價清單</p><h1>價格追蹤</h1><p class="heading-description">登入後可保存追蹤，並在檢查目前資料時查看是否達標。</p></div>
+            <button class="button button-outline" type="button" data-view="discover">繼續搜尋</button>
+          </div>
+          <div id="watchlistContent"></div>
+        </section>
+
+        <section id="notificationsView" class="view" hidden>
+          <div class="breadcrumb"><span>工作空間</span><span aria-hidden="true">›</span><strong>站內通知</strong></div>
+          <div class="page-heading compact-heading">
+            <div><p class="eyebrow">只在網站內顯示</p><h1>價格提醒</h1><p class="heading-description">開啟網站或手動檢查時，依目前可用的價格資料判斷是否達標。</p></div>
+            <button class="button button-outline" id="markAllReadButton" type="button">全部標為已讀</button>
+          </div>
+          <div id="notificationsContent"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
